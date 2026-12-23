@@ -2,13 +2,17 @@ from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils import timezone
 
-from .constants import CHAR_FIELD_MAX_LENGTH, SLUG_FIELD_MAX_LENGTH
+from .constants import (
+    CHAR_FIELD_MAX_LENGTH,
+    MODEL_STR_MAX_LENGTH,
+    SLUG_FIELD_MAX_LENGTH,
+)
 
 User = get_user_model()
 
 
 class PostQuerySet(models.QuerySet):
-    def filter_published(self):
+    def filter_posts_by_publication(self):
         return self.filter(
             is_published=True,
             pub_date__lte=timezone.now(),
@@ -16,7 +20,7 @@ class PostQuerySet(models.QuerySet):
         ).select_related('author', 'category', 'location')
 
 
-class PublishableCreatedAtModel(models.Model):
+class IsPublishedCreatedAtAbstract(models.Model):
     is_published = models.BooleanField(
         default=True,
         verbose_name='Опубликовано',
@@ -32,7 +36,7 @@ class PublishableCreatedAtModel(models.Model):
         ordering = ('-created_at',)
 
 
-class Category(PublishableCreatedAtModel):
+class Category(IsPublishedCreatedAtAbstract):
     title = models.CharField(
         max_length=CHAR_FIELD_MAX_LENGTH,
         verbose_name='Заголовок',
@@ -52,10 +56,10 @@ class Category(PublishableCreatedAtModel):
         verbose_name_plural = 'Категории'
 
     def __str__(self):
-        return self.title
+        return self.title[:MODEL_STR_MAX_LENGTH]
 
 
-class Location(PublishableCreatedAtModel):
+class Location(IsPublishedCreatedAtAbstract):
     name = models.CharField(
         max_length=CHAR_FIELD_MAX_LENGTH,
         verbose_name='Название места',
@@ -66,10 +70,10 @@ class Location(PublishableCreatedAtModel):
         verbose_name_plural = 'Местоположения'
 
     def __str__(self):
-        return self.name
+        return self.name[:MODEL_STR_MAX_LENGTH]
 
 
-class Post(PublishableCreatedAtModel):
+class Post(IsPublishedCreatedAtAbstract):
     title = models.CharField(
         max_length=CHAR_FIELD_MAX_LENGTH,
         verbose_name='Заголовок',
@@ -108,4 +112,4 @@ class Post(PublishableCreatedAtModel):
         ordering = ('-pub_date',)
 
     def __str__(self):
-        return self.title
+        return self.title[:MODEL_STR_MAX_LENGTH]
